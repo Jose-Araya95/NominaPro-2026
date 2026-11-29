@@ -37,6 +37,49 @@ import { AuthService } from '../../core/services/auth.service';
                 </a>
               </li>
 
+              <li class="nav-header text-uppercase text-muted small fw-bold mt-3 mb-1 px-2">
+                Asistencia
+              </li>
+              <li class="nav-item">
+                <a class="nav-link" routerLink="/asistencia/mi-asistencia" routerLinkActive="active">
+                  <i class="bi bi-clock me-2"></i>Mi Asistencia
+                </a>
+              </li>
+              <li class="nav-item">
+                <a class="nav-link" routerLink="/asistencia/historial" routerLinkActive="active">
+                  <i class="bi bi-calendar-week me-2"></i>Mi Historial
+                </a>
+              </li>
+              @if (authService.hasRole(['RRHHNomina', 'Jefatura'])) {
+                <li class="nav-item">
+                  <a class="nav-link" routerLink="/asistencia/general" routerLinkActive="active">
+                    <i class="bi bi-table me-2"></i>Asistencia General
+                  </a>
+                </li>
+                <li class="nav-item">
+                  <a class="nav-link" routerLink="/asistencia/resumen" routerLinkActive="active">
+                    <i class="bi bi-bar-chart me-2"></i>Resumen Mensual
+                  </a>
+                </li>
+              }
+              @if (authService.hasRole(['RRHHNomina'])) {
+                <li class="nav-item">
+                  <a
+                    class="nav-link"
+                    routerLink="/asistencia/ajustes"
+                    routerLinkActive="active"
+                    [routerLinkActiveOptions]="{ exact: true }"
+                  >
+                    <i class="bi bi-pencil-square me-2"></i>Ajustar Asistencia
+                  </a>
+                </li>
+                <li class="nav-item">
+                  <a class="nav-link" routerLink="/asistencia/ajustes/historial" routerLinkActive="active">
+                    <i class="bi bi-clock-history me-2"></i>Historial de Ajustes
+                  </a>
+                </li>
+              }
+
               @if (authService.hasRole(['RRHHNomina'])) {
                 <li class="nav-header text-uppercase text-muted small fw-bold mt-3 mb-1 px-2">
                   Administración Base
