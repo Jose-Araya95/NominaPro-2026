@@ -12,6 +12,11 @@ import { AsistenciaGeneralComponent } from './features/asistencia/general/genera
 import { ResumenAsistenciaComponent } from './features/asistencia/resumen/resumen.component';
 import { AjustarAsistenciaComponent } from './features/asistencia/ajustar/ajustar.component';
 import { AjustesHistorialComponent } from './features/asistencia/ajustes-historial/ajustes-historial.component';
+import { MisPermisosComponent } from './features/solicitudes/mis-permisos/mis-permisos.component';
+import { MisVacacionesComponent } from './features/solicitudes/mis-vacaciones/mis-vacaciones.component';
+import { MisHorasExtrasComponent } from './features/solicitudes/mis-horas-extras/mis-horas-extras.component';
+import { GestionSolicitudesComponent } from './features/solicitudes/gestion-solicitudes/gestion-solicitudes.component';
+import { ReporteHorasExtrasComponent } from './features/solicitudes/reporte-horas-extras/reporte-horas-extras.component';
 
 export const routes: Routes = [
   { path: 'login', component: LoginComponent },
@@ -52,6 +57,36 @@ export const routes: Routes = [
         canActivate: [roleGuard],
         data: { roles: ['RRHHNomina'] },
         component: AjustarAsistenciaComponent
+      },
+      {
+        path: 'solicitudes/mis-permisos',
+        component: MisPermisosComponent
+      },
+      {
+        path: 'solicitudes/mis-vacaciones',
+        component: MisVacacionesComponent
+      },
+      {
+        path: 'solicitudes/mis-horas-extras',
+        component: MisHorasExtrasComponent
+      },
+      {
+        path: 'solicitudes/equipo',
+        canActivate: [roleGuard],
+        data: { roles: ['Jefatura', 'RRHHNomina'], soloEquipo: true },
+        component: GestionSolicitudesComponent
+      },
+      {
+        path: 'solicitudes/administracion',
+        canActivate: [roleGuard],
+        data: { roles: ['RRHHNomina'], soloEquipo: false },
+        component: GestionSolicitudesComponent
+      },
+      {
+        path: 'solicitudes/horas-extras/reporte',
+        canActivate: [roleGuard],
+        data: { roles: ['Jefatura', 'RRHHNomina'] },
+        component: ReporteHorasExtrasComponent
       },
       {
         path: 'admin/empleados',

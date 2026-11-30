@@ -87,6 +87,9 @@ builder.Services.AddScoped<ICatalogoService, CatalogoService>();
 builder.Services.AddScoped<IAuthService, AuthService>();
 builder.Services.AddScoped<IMarcaAsistenciaRepository, MarcaAsistenciaRepository>();
 builder.Services.AddScoped<IAsistenciaService, AsistenciaService>();
+builder.Services.AddScoped<ISolicitudRepository, SolicitudRepository>();
+builder.Services.AddScoped<ISolicitudConsultaService, SolicitudConsultaService>();
+builder.Services.AddScoped<ISolicitudService, SolicitudService>();
 builder.Services.AddScoped<DataSeederService>();
 
 // 5. CORS para Angular
