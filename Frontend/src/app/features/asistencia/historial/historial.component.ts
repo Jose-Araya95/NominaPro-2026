@@ -181,6 +181,8 @@ export class HistorialAsistenciaComponent implements OnInit {
         return 'bg-info text-dark';
       case 'Ausente':
         return 'bg-danger';
+      case 'Justificado':
+        return 'bg-info text-dark';
       case 'Feriado':
         return 'bg-primary';
       default:
