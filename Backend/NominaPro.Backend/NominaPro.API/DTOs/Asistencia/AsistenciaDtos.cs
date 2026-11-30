@@ -79,7 +79,7 @@ namespace NominaPro.API.DTOs.Asistencia
         public string HorarioSalida { get; set; } = string.Empty;
         public decimal HorasTrabajadas { get; set; }
 
-        // Completa, Incompleta, EnCurso, Ausente, NoLaboral o Feriado.
+        // Completa, Incompleta, EnCurso, Ausente, Justificado, NoLaboral o Feriado.
         public string Estado { get; set; } = string.Empty;
 
         public bool EsTardia { get; set; }
@@ -107,7 +107,6 @@ namespace NominaPro.API.DTOs.Asistencia
         public decimal HorasTrabajadas { get; set; }
         public decimal HorasOrdinarias { get; set; }
         public decimal HorasExtraEstimadas { get; set; }
-        public string NotaClasificacion { get; set; } = string.Empty;
     }
 
     public class TotalesResumenDto
@@ -132,7 +131,6 @@ namespace NominaPro.API.DTOs.Asistencia
         public DateOnly Hasta { get; set; }
         public List<ResumenEmpleadoDto> Resumenes { get; set; } = new();
         public TotalesResumenDto Totales { get; set; } = new();
-        public string NotaClasificacion { get; set; } = string.Empty;
     }
 
     public class AjusteAsistenciaDto

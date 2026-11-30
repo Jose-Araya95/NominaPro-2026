@@ -5,6 +5,7 @@ export type EstadoAsistencia =
   | 'Incompleta'
   | 'EnCurso'
   | 'Ausente'
+  | 'Justificado'
   | 'NoLaboral'
   | 'Feriado';
 
@@ -58,7 +59,6 @@ export interface ResumenEmpleado {
   horasTrabajadas: number;
   horasOrdinarias: number;
   horasExtraEstimadas: number;
-  notaClasificacion: string;
 }
 
 export interface TotalesResumen {
@@ -81,7 +81,6 @@ export interface ResumenMensual {
   hasta: string;
   resumenes: ResumenEmpleado[];
   totales: TotalesResumen;
-  notaClasificacion: string;
 }
 
 export interface AjusteAsistencia {

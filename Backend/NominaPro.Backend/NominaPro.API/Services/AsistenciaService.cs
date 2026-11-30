@@ -1,6 +1,7 @@
 using MongoDB.Bson;
 using NominaPro.API.DTOs.Asistencia;
 using NominaPro.API.DTOs.Empleados;
+using NominaPro.API.DTOs.Solicitudes;
 using NominaPro.API.DTOs.Usuarios;
 using NominaPro.API.Entities;
 using NominaPro.API.Helpers;
@@ -15,11 +16,6 @@ namespace NominaPro.API.Services
         private const string RolRrhh = "RRHHNomina";
         private const string RolJefatura = "Jefatura";
 
-        private const string NotaClasificacion =
-            "Las ausencias se contabilizan como injustificadas porque el módulo de permisos y " +
-            "vacaciones (Integrante 3) aún no expone la información necesaria para justificarlas. " +
-            "Cuando ese módulo esté integrado, las ausencias justificadas se descontarán de este total.";
-
         private static readonly TimeOnly HoraEntradaDefecto = new(8, 0);
         private static readonly TimeOnly HoraSalidaDefecto = new(17, 0);
         private static readonly string[] DiasLaboralesDefecto =
@@ -29,17 +25,20 @@ namespace NominaPro.API.Services
         private readonly IEmpleadoService _empleadoService;
         private readonly ICatalogoService _catalogoService;
         private readonly IUsuarioService _usuarioService;
+        private readonly ISolicitudConsultaService _solicitudConsultaService;
 
         public AsistenciaService(
             IMarcaAsistenciaRepository marcaRepo,
             IEmpleadoService empleadoService,
             ICatalogoService catalogoService,
-            IUsuarioService usuarioService)
+            IUsuarioService usuarioService,
+            ISolicitudConsultaService solicitudConsultaService)
         {
             _marcaRepo = marcaRepo;
             _empleadoService = empleadoService;
             _catalogoService = catalogoService;
             _usuarioService = usuarioService;
+            _solicitudConsultaService = solicitudConsultaService;
         }
 
         // ------------------------------------------------------------------
@@ -264,6 +263,33 @@ namespace NominaPro.API.Services
                 feriados,
                 incluirDiasSinMarcas: true);
 
+            // Clasificación diaria para la vista del colaborador: una ausencia
+            // cubierta por un permiso o vacaciones aprobadas se muestra como
+            // "Justificado". El resumen mensual conserva su propia clasificación.
+            var justificaciones =
+                await _solicitudConsultaService.ObtenerPermisosYVacacionesAprobadasAsync(
+                    new[] { empleadoId },
+                    rango.Desde,
+                    rango.Hasta);
+
+            foreach (var fila in filas)
+            {
+                if (fila.Estado != "Ausente")
+                    continue;
+
+                var justificacion = justificaciones.FirstOrDefault(j =>
+                    j.FechaInicio <= fila.Fecha && fila.Fecha <= j.FechaFin);
+
+                if (justificacion == null)
+                    continue;
+
+                fila.Estado = "Justificado";
+                fila.Observaciones.Add(
+                    justificacion.Origen == "Vacacion"
+                        ? "Vacaciones aprobadas."
+                        : "Permiso aprobado.");
+            }
+
             return ResultadoAsistencia<List<RegistroAsistenciaDto>>.Ok(
                 filas
                     .OrderByDescending(f => f.Fecha)
@@ -306,6 +332,16 @@ namespace NominaPro.API.Services
                     rango.HastaUtcExclusivo.AddDays(1));
 
             var feriados = await ObtenerFeriadosAsync();
+            var justificaciones = ids.Count == 0
+                ? new List<DiaJustificadoDto>()
+                : await _solicitudConsultaService.ObtenerPermisosYVacacionesAprobadasAsync(
+                    ids,
+                    rango.Desde,
+                    rango.Hasta);
+            var justificacionesPorEmpleado = justificaciones
+                .GroupBy(j => j.EmpleadoId)
+                .ToDictionary(g => g.Key, g => g.ToList());
+
             var marcasPorEmpleado = marcas
                 .GroupBy(m => m.EmpleadoId)
                 .ToDictionary(g => g.Key, g => g.ToList());
@@ -316,8 +352,11 @@ namespace NominaPro.API.Services
                 var marcasEmpleado = marcasPorEmpleado.TryGetValue(empleado.Id, out var lista)
                     ? lista
                     : new List<MarcaAsistencia>();
+                var justificacionesEmpleado = justificacionesPorEmpleado.TryGetValue(empleado.Id, out var listaJust)
+                    ? listaJust
+                    : new List<DiaJustificadoDto>();
 
-                resumenes.Add(CalcularResumen(empleado, marcasEmpleado, rango, feriados));
+                resumenes.Add(CalcularResumen(empleado, marcasEmpleado, rango, feriados, justificacionesEmpleado));
             }
 
             resumenes = resumenes
@@ -332,8 +371,7 @@ namespace NominaPro.API.Services
                 Desde = rango.Desde,
                 Hasta = rango.Hasta,
                 Resumenes = resumenes,
-                Totales = CalcularTotales(resumenes),
-                NotaClasificacion = NotaClasificacion
+                Totales = CalcularTotales(resumenes)
             });
         }
 
@@ -769,7 +807,8 @@ namespace NominaPro.API.Services
             EmpleadoResponseDto empleado,
             List<MarcaAsistencia> marcas,
             RangoPeriodo rango,
-            HashSet<DateOnly> feriados)
+            HashSet<DateOnly> feriados,
+            List<DiaJustificadoDto> justificaciones)
         {
             var calculo = CrearContextoCalculo(empleado, feriados);
             var filas = ConstruirRegistrosDiarios(
@@ -778,6 +817,11 @@ namespace NominaPro.API.Services
                 rango,
                 feriados,
                 incluirDiasSinMarcas: true);
+
+            var ausencias = filas.Where(f => f.Estado == "Ausente").ToList();
+            var ausenciasJustificadas = ausencias.Count(a =>
+                justificaciones.Any(j => j.FechaInicio <= a.Fecha && a.Fecha <= j.FechaFin));
+            var ausenciasInjustificadas = ausencias.Count - ausenciasJustificadas;
 
             var resumen = new ResumenEmpleadoDto
             {
@@ -793,11 +837,10 @@ namespace NominaPro.API.Services
                     .Count(),
                 Tardias = filas.Count(f => f.EsTardia),
                 SalidasAnticipadas = filas.Count(f => f.EsSalidaAnticipada),
-                AusenciasJustificadas = 0,
-                AusenciasInjustificadas = filas.Count(f => f.Estado == "Ausente"),
+                AusenciasJustificadas = ausenciasJustificadas,
+                AusenciasInjustificadas = ausenciasInjustificadas,
                 JornadasIncompletas = filas.Count(f => f.Estado == "Incompleta"),
-                HorasTrabajadas = Math.Round(filas.Sum(f => f.HorasTrabajadas), 2),
-                NotaClasificacion = NotaClasificacion
+                HorasTrabajadas = Math.Round(filas.Sum(f => f.HorasTrabajadas), 2)
             };
 
             var jornadaProgramada = calculo.HorasJornadaProgramada();
