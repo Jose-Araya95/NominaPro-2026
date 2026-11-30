@@ -80,6 +80,44 @@ import { AuthService } from '../../core/services/auth.service';
                 </li>
               }
 
+              <li class="nav-header text-uppercase text-muted small fw-bold mt-3 mb-1 px-2">
+                Solicitudes
+              </li>
+              <li class="nav-item">
+                <a class="nav-link" routerLink="/solicitudes/mis-permisos" routerLinkActive="active">
+                  <i class="bi bi-calendar2-check me-2"></i>Mis Permisos
+                </a>
+              </li>
+              <li class="nav-item">
+                <a class="nav-link" routerLink="/solicitudes/mis-vacaciones" routerLinkActive="active">
+                  <i class="bi bi-sun me-2"></i>Mis Vacaciones
+                </a>
+              </li>
+              <li class="nav-item">
+                <a class="nav-link" routerLink="/solicitudes/mis-horas-extras" routerLinkActive="active">
+                  <i class="bi bi-clock-fill me-2"></i>Mis Horas Extras
+                </a>
+              </li>
+              @if (authService.hasRole(['Jefatura', 'RRHHNomina'])) {
+                <li class="nav-item">
+                  <a class="nav-link" routerLink="/solicitudes/equipo" routerLinkActive="active">
+                    <i class="bi bi-inboxes me-2"></i>Solicitudes del Equipo
+                  </a>
+                </li>
+                <li class="nav-item">
+                  <a class="nav-link" routerLink="/solicitudes/horas-extras/reporte" routerLinkActive="active">
+                    <i class="bi bi-graph-up-arrow me-2"></i>Reporte Horas Extras
+                  </a>
+                </li>
+              }
+              @if (authService.hasRole(['RRHHNomina'])) {
+                <li class="nav-item">
+                  <a class="nav-link" routerLink="/solicitudes/administracion" routerLinkActive="active">
+                    <i class="bi bi-folder-check me-2"></i>Admin. Solicitudes
+                  </a>
+                </li>
+              }
+
               @if (authService.hasRole(['RRHHNomina'])) {
                 <li class="nav-header text-uppercase text-muted small fw-bold mt-3 mb-1 px-2">
                   Administración Base
