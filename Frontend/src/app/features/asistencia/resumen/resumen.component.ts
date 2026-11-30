@@ -42,8 +42,8 @@ import { anioActualCR, mesActualCR } from '../../../core/utils/asistencia-fechas
     />
 
     @if (resumen(); as data) {
-      <div class="row g-2 mb-3">
-        <div class="col-6 col-lg-2">
+      <div class="row row-cols-2 row-cols-md-3 row-cols-xl-4 g-2 mb-3">
+        <div class="col">
           <div class="card border-0 shadow-sm h-100">
             <div class="card-body py-2">
               <div class="text-muted small">Días laborados</div>
@@ -52,7 +52,7 @@ import { anioActualCR, mesActualCR } from '../../../core/utils/asistencia-fechas
             </div>
           </div>
         </div>
-        <div class="col-6 col-lg-2">
+        <div class="col">
           <div class="card border-0 shadow-sm h-100">
             <div class="card-body py-2">
               <div class="text-muted small">Tardías</div>
@@ -60,7 +60,7 @@ import { anioActualCR, mesActualCR } from '../../../core/utils/asistencia-fechas
             </div>
           </div>
         </div>
-        <div class="col-6 col-lg-2">
+        <div class="col">
           <div class="card border-0 shadow-sm h-100">
             <div class="card-body py-2">
               <div class="text-muted small">Salidas anticipadas</div>
@@ -68,7 +68,15 @@ import { anioActualCR, mesActualCR } from '../../../core/utils/asistencia-fechas
             </div>
           </div>
         </div>
-        <div class="col-6 col-lg-2">
+        <div class="col">
+          <div class="card border-0 shadow-sm h-100">
+            <div class="card-body py-2">
+              <div class="text-muted small">Ausencias justificadas</div>
+              <div class="fs-5 fw-bold text-success">{{ data.totales.ausenciasJustificadas }}</div>
+            </div>
+          </div>
+        </div>
+        <div class="col">
           <div class="card border-0 shadow-sm h-100">
             <div class="card-body py-2">
               <div class="text-muted small">Ausencias injustificadas</div>
@@ -76,7 +84,7 @@ import { anioActualCR, mesActualCR } from '../../../core/utils/asistencia-fechas
             </div>
           </div>
         </div>
-        <div class="col-6 col-lg-2">
+        <div class="col">
           <div class="card border-0 shadow-sm h-100">
             <div class="card-body py-2">
               <div class="text-muted small">Horas trabajadas</div>
@@ -84,7 +92,7 @@ import { anioActualCR, mesActualCR } from '../../../core/utils/asistencia-fechas
             </div>
           </div>
         </div>
-        <div class="col-6 col-lg-2">
+        <div class="col">
           <div class="card border-0 shadow-sm h-100">
             <div class="card-body py-2">
               <div class="text-muted small">Horas extra estimadas</div>
@@ -92,10 +100,6 @@ import { anioActualCR, mesActualCR } from '../../../core/utils/asistencia-fechas
             </div>
           </div>
         </div>
-      </div>
-
-      <div class="alert alert-info py-2 small" role="alert">
-        <i class="bi bi-info-circle me-1"></i>{{ data.notaClasificacion }}
       </div>
 
       <div class="card border-0 shadow-sm">

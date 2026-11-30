@@ -16,10 +16,6 @@ namespace NominaPro.API.Services
         private const string RolRrhh = "RRHHNomina";
         private const string RolJefatura = "Jefatura";
 
-        private const string NotaClasificacion =
-            "Las ausencias justificadas se descuentan automáticamente a partir de los permisos y " +
-            "vacaciones aprobadas en el módulo de Solicitudes (Integrante 3).";
-
         private static readonly TimeOnly HoraEntradaDefecto = new(8, 0);
         private static readonly TimeOnly HoraSalidaDefecto = new(17, 0);
         private static readonly string[] DiasLaboralesDefecto =
@@ -267,6 +263,33 @@ namespace NominaPro.API.Services
                 feriados,
                 incluirDiasSinMarcas: true);
 
+            // Clasificación diaria para la vista del colaborador: una ausencia
+            // cubierta por un permiso o vacaciones aprobadas se muestra como
+            // "Justificado". El resumen mensual conserva su propia clasificación.
+            var justificaciones =
+                await _solicitudConsultaService.ObtenerPermisosYVacacionesAprobadasAsync(
+                    new[] { empleadoId },
+                    rango.Desde,
+                    rango.Hasta);
+
+            foreach (var fila in filas)
+            {
+                if (fila.Estado != "Ausente")
+                    continue;
+
+                var justificacion = justificaciones.FirstOrDefault(j =>
+                    j.FechaInicio <= fila.Fecha && fila.Fecha <= j.FechaFin);
+
+                if (justificacion == null)
+                    continue;
+
+                fila.Estado = "Justificado";
+                fila.Observaciones.Add(
+                    justificacion.Origen == "Vacacion"
+                        ? "Vacaciones aprobadas."
+                        : "Permiso aprobado.");
+            }
+
             return ResultadoAsistencia<List<RegistroAsistenciaDto>>.Ok(
                 filas
                     .OrderByDescending(f => f.Fecha)
@@ -348,8 +371,7 @@ namespace NominaPro.API.Services
                 Desde = rango.Desde,
                 Hasta = rango.Hasta,
                 Resumenes = resumenes,
-                Totales = CalcularTotales(resumenes),
-                NotaClasificacion = NotaClasificacion
+                Totales = CalcularTotales(resumenes)
             });
         }
 
@@ -818,8 +840,7 @@ namespace NominaPro.API.Services
                 AusenciasJustificadas = ausenciasJustificadas,
                 AusenciasInjustificadas = ausenciasInjustificadas,
                 JornadasIncompletas = filas.Count(f => f.Estado == "Incompleta"),
-                HorasTrabajadas = Math.Round(filas.Sum(f => f.HorasTrabajadas), 2),
-                NotaClasificacion = NotaClasificacion
+                HorasTrabajadas = Math.Round(filas.Sum(f => f.HorasTrabajadas), 2)
             };
 
             var jornadaProgramada = calculo.HorasJornadaProgramada();
