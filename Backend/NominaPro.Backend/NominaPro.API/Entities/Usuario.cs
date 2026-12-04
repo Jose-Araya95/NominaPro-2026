@@ -22,5 +22,8 @@ namespace NominaPro.API.Entities
         // Roles válidos: "Empleado", "Jefatura", "RRHHNomina"
         [BsonElement("rol")]
         public string Rol { get; set; } = "Empleado";
+
+        [BsonElement("activo")]
+        public bool Activo { get; set; } = true;
     }
 }

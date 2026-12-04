@@ -4,7 +4,8 @@ namespace NominaPro.API.DTOs.Usuarios
 {
     public class CreateUsuarioDto
     {
-        public string? EmpleadoId { get; set; }
+        [Required(ErrorMessage = "Debe seleccionar un empleado vinculado.")]
+        public string EmpleadoId { get; set; } = string.Empty;
 
         [Required(ErrorMessage = "El correo es obligatorio.")]
         [EmailAddress(ErrorMessage = "Formato de correo inválido.")]
@@ -21,7 +22,8 @@ namespace NominaPro.API.DTOs.Usuarios
 
     public class UpdateUsuarioDto
     {
-        public string? EmpleadoId { get; set; }
+        [Required(ErrorMessage = "Debe seleccionar un empleado vinculado.")]
+        public string EmpleadoId { get; set; } = string.Empty;
 
         [Required(ErrorMessage = "El correo es obligatorio.")]
         [EmailAddress(ErrorMessage = "Formato de correo inválido.")]
@@ -33,6 +35,13 @@ namespace NominaPro.API.DTOs.Usuarios
         [Required(ErrorMessage = "El rol es obligatorio.")]
         [RegularExpression("^(Empleado|Jefatura|RRHHNomina)$", ErrorMessage = "Rol inválido. Use: Empleado, Jefatura o RRHHNomina.")]
         public string Rol { get; set; } = "Empleado";
+
+        public bool Activo { get; set; } = true;
+    }
+
+    public class CambiarEstadoUsuarioDto
+    {
+        public bool Activo { get; set; }
     }
 
     public class UsuarioResponseDto
@@ -40,7 +49,9 @@ namespace NominaPro.API.DTOs.Usuarios
         public string Id { get; set; } = string.Empty;
         public string? EmpleadoId { get; set; }
         public string EmpleadoNombre { get; set; } = string.Empty;
+        public bool EmpleadoActivo { get; set; }
         public string Correo { get; set; } = string.Empty;
         public string Rol { get; set; } = string.Empty;
+        public bool Activo { get; set; }
     }
 }
