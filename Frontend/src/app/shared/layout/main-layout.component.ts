@@ -37,6 +37,13 @@ import { AuthService } from '../../core/services/auth.service';
                 </a>
               </li>
 
+              <li class="nav-header text-uppercase text-muted small fw-bold mt-3 mb-1 px-2">Nómina</li>
+              <li><a class="nav-link" routerLink="/nomina/boletas" routerLinkActive="active">Mis boletas</a></li>
+              @if (authService.hasRole(['RRHHNomina'])) {
+                <li><a class="nav-link" routerLink="/nomina/planillas" routerLinkActive="active">Planillas</a></li>
+                <li><a class="nav-link" routerLink="/nomina/liquidaciones" routerLinkActive="active">Liquidaciones</a></li>
+                <li><a class="nav-link" routerLink="/nomina/reporte" routerLinkActive="active">Reporte de planillas</a></li>
+              }
               <li class="nav-header text-uppercase text-muted small fw-bold mt-3 mb-1 px-2">
                 Asistencia
               </li>

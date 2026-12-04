@@ -1,4 +1,4 @@
-﻿using MongoDB.Bson;
+using MongoDB.Bson;
 using MongoDB.Driver;
 using NominaPro.API.Entities;
 using NominaPro.API.Repositories.Interfaces;
@@ -42,11 +42,13 @@ namespace NominaPro.API.Repositories
             return result.MatchedCount > 0;
         }
 
-        public async Task<bool> InactivarAsync(string id)
+        public async Task<bool> InactivarAsync(string id, MongoDB.Driver.IClientSessionHandle? sesion = null)
         {
             if (!ObjectId.TryParse(id, out _)) return false;
             var update = Builders<Empleado>.Update.Set(e => e.Activo, false);
-            var result = await _empleados.UpdateOneAsync(e => e.Id == id, update);
+            var result = sesion == null
+                ? await _empleados.UpdateOneAsync(e => e.Id == id, update)
+                : await _empleados.UpdateOneAsync(sesion, e => e.Id == id && e.Activo, update);
             return result.MatchedCount > 0;
         }
     }

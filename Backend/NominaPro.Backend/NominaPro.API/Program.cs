@@ -12,6 +12,7 @@ using NominaPro.API.Services;
 using NominaPro.API.Services.Interfaces;
 using NominaPro.API.Settings;
 using Scalar.AspNetCore;
+using NominaPro.API.Services.Nomina;
 using System.Text;
 
 var builder = WebApplication.CreateBuilder(args);
@@ -42,6 +43,8 @@ builder.Services.Configure<JwtSettings>(
     builder.Configuration.GetSection("JwtSettings"));
 
 var jwtSettings = builder.Configuration.GetSection("JwtSettings").Get<JwtSettings>()!;
+if (string.IsNullOrWhiteSpace(jwtSettings?.SecretKey) || Encoding.UTF8.GetByteCount(jwtSettings.SecretKey) < 32)
+    throw new InvalidOperationException("Configure JwtSettings:SecretKey con una clave privada de al menos 32 bytes.");
 var key = Encoding.UTF8.GetBytes(jwtSettings.SecretKey);
 
 builder.Services.AddAuthentication(options =>
@@ -91,6 +94,9 @@ builder.Services.AddScoped<ISolicitudRepository, SolicitudRepository>();
 builder.Services.AddScoped<ISolicitudConsultaService, SolicitudConsultaService>();
 builder.Services.AddScoped<ISolicitudService, SolicitudService>();
 builder.Services.AddScoped<DataSeederService>();
+builder.Services.AddScoped<NominaService>();
+builder.Services.AddScoped<NominaRepository>();
+builder.Services.AddSingleton<AlmacenComprobantes>();
 
 // 5. CORS para Angular
 builder.Services.AddCors(options =>
@@ -113,6 +119,7 @@ using (var scope = app.Services.CreateScope())
 {
     var seeder = scope.ServiceProvider.GetRequiredService<DataSeederService>();
     await seeder.SeedAsync();
+    await scope.ServiceProvider.GetRequiredService<NominaRepository>().PrepararAsync();
 }
 
 if (app.Environment.IsDevelopment())

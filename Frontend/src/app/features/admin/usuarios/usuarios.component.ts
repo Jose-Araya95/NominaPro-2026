@@ -1,4 +1,4 @@
-import { Component, OnInit, inject, signal } from '@angular/core';
+import { Component, OnInit, computed, inject, signal } from '@angular/core';
 import { CommonModule } from '@angular/common';
 import { FormBuilder, ReactiveFormsModule, Validators } from '@angular/forms';
 import { Observable } from 'rxjs';
@@ -45,8 +45,8 @@ import { Empleado } from '../../../core/models/empleado.models';
               <div class="mb-3">
                 <label class="form-label small fw-semibold">Empleado Vinculado</label>
                 <select class="form-select form-select-sm" formControlName="empleadoId">
-                  <option value="">Sin empleado vinculado</option>
-                  @for (emp of empleados(); track emp.id) {
+                  <option value="" disabled>-- Seleccione un empleado --</option>
+                  @for (emp of empleadosDisponibles(); track emp.id) {
                     <option [value]="emp.id">{{ emp.nombre }} ({{ emp.identificacion }})</option>
                   }
                 </select>
@@ -99,6 +99,7 @@ import { Empleado } from '../../../core/models/empleado.models';
                     <th>Correo</th>
                     <th>Empleado Asociado</th>
                     <th>Rol</th>
+                    <th>Estado</th>
                     <th class="text-end">Acciones</th>
                   </tr>
                 </thead>
@@ -118,10 +119,41 @@ import { Empleado } from '../../../core/models/empleado.models';
                           {{ usr.rol }}
                         </span>
                       </td>
+                      <td>
+                        <span
+                          class="badge"
+                          [class.bg-success]="usr.activo"
+                          [class.bg-danger]="!usr.activo"
+                        >
+                          {{ usr.activo ? 'Activo' : 'Inactivo' }}
+                        </span>
+                      </td>
                       <td class="text-end">
-                        <button class="btn btn-sm btn-outline-primary" (click)="editar(usr)">
-                          <i class="bi bi-pencil"></i>
-                        </button>
+                        <div class="d-inline-flex gap-1">
+                          <button
+                            type="button"
+                            class="btn btn-sm btn-outline-primary"
+                            title="Editar usuario"
+                            (click)="editar(usr)"
+                          >
+                            <i class="bi bi-pencil"></i>
+                          </button>
+                          <button
+                            type="button"
+                            class="btn btn-sm"
+                            [class.btn-outline-danger]="usr.activo"
+                            [class.btn-outline-success]="!usr.activo"
+                            [title]="usr.activo ? 'Desactivar usuario' : 'Activar usuario'"
+                            [disabled]="togglingId() === usr.id"
+                            (click)="cambiarEstado(usr)"
+                          >
+                            <i
+                              class="bi"
+                              [class.bi-person-x]="usr.activo"
+                              [class.bi-person-check]="!usr.activo"
+                            ></i>
+                          </button>
+                        </div>
                       </td>
                     </tr>
                   }
@@ -143,11 +175,32 @@ export class UsuariosComponent implements OnInit {
   empleados = signal<Empleado[]>([]);
   editingId = signal<string | null>(null);
   saving = signal(false);
+  togglingId = signal<string | null>(null);
   mensaje = signal<string | null>(null);
   error = signal<string | null>(null);
 
+  empleadosDisponibles = computed(() => {
+    const editId = this.editingId();
+    const usuarioEditando = editId
+      ? this.usuarios().find((u) => u.id === editId) ?? null
+      : null;
+
+    const idsAsignados = new Set(
+      this.usuarios()
+        .filter((u) => u.empleadoId && u.id !== editId)
+        .map((u) => u.empleadoId!)
+    );
+
+    return this.empleados().filter((emp) => {
+      if (usuarioEditando?.empleadoId && emp.id === usuarioEditando.empleadoId) {
+        return true;
+      }
+      return emp.activo && !idsAsignados.has(emp.id);
+    });
+  });
+
   form = this.fb.group({
-    empleadoId: [''],
+    empleadoId: ['', Validators.required],
     correo: ['', [Validators.required, Validators.email]],
     password: [''],
     rol: ['Empleado' as 'Empleado' | 'Jefatura' | 'RRHHNomina', Validators.required]
@@ -182,9 +235,29 @@ export class UsuariosComponent implements OnInit {
     });
   }
 
+  cambiarEstado(usr: Usuario): void {
+    const nuevoEstado = !usr.activo;
+    this.togglingId.set(usr.id);
+    this.error.set(null);
+
+    this.usuarioService.cambiarEstado(usr.id, nuevoEstado).subscribe({
+      next: () => {
+        this.togglingId.set(null);
+        this.mensaje.set(
+          nuevoEstado ? 'Usuario activado correctamente.' : 'Usuario desactivado correctamente.'
+        );
+        this.cargarDatos();
+      },
+      error: (err: any) => {
+        this.togglingId.set(null);
+        this.error.set(err.error?.mensaje || 'Error al cambiar el estado del usuario.');
+      }
+    });
+  }
+
   guardar(): void {
     if (this.form.invalid) {
-      this.error.set('Ingresá un correo válido y seleccioná un rol.');
+      this.error.set('Seleccioná un empleado, ingresá un correo válido y elegí un rol.');
       return;
     }
 
@@ -207,7 +280,7 @@ export class UsuariosComponent implements OnInit {
     let request$: Observable<unknown>;
     if (id) {
       const dto: UpdateUsuarioDto = {
-        empleadoId: val.empleadoId ? val.empleadoId : null,
+        empleadoId: val.empleadoId!,
         correo: val.correo!,
         password: val.password ? val.password : null,
         rol: val.rol!
@@ -215,7 +288,7 @@ export class UsuariosComponent implements OnInit {
       request$ = this.usuarioService.update(id, dto);
     } else {
       const dto: CreateUsuarioDto = {
-        empleadoId: val.empleadoId ? val.empleadoId : null,
+        empleadoId: val.empleadoId!,
         correo: val.correo!,
         password: val.password!,
         rol: val.rol!
