@@ -1,4 +1,4 @@
-﻿using NominaPro.API.Entities;
+using NominaPro.API.Entities;
 
 namespace NominaPro.API.Repositories.Interfaces
 {
@@ -11,6 +11,6 @@ namespace NominaPro.API.Repositories.Interfaces
         Task<Empleado?> GetByIdentificacionAsync(string identificacion);
         Task CreateAsync(Empleado empleado);
         Task<bool> UpdateAsync(string id, Empleado empleado);
-        Task<bool> InactivarAsync(string id);
+        Task<bool> InactivarAsync(string id, MongoDB.Driver.IClientSessionHandle? sesion = null);
     }
 }

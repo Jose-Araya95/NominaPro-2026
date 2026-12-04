@@ -1,4 +1,4 @@
-﻿using MongoDB.Bson;
+using MongoDB.Bson;
 using MongoDB.Driver;
 using NominaPro.API.Entities;
 
@@ -8,9 +8,12 @@ namespace NominaPro.API.Services
     {
         private readonly IMongoDatabase _database;
 
-        public DataSeederService(IMongoDatabase database)
+        private readonly IConfiguration _config;
+
+        public DataSeederService(IMongoDatabase database, IConfiguration config)
         {
             _database = database;
+            _config = config;
         }
 
         public async Task SeedAsync()
@@ -19,6 +22,10 @@ namespace NominaPro.API.Services
             var usuariosCol = _database.GetCollection<Usuario>("usuarios");
             if (await usuariosCol.CountDocumentsAsync(_ => true) == 0)
             {
+                var claveInicial = _config["Bootstrap:AdminPassword"];
+                if (string.IsNullOrWhiteSpace(claveInicial) || claveInicial.Length < 12)
+                    throw new InvalidOperationException("Configure Bootstrap:AdminPassword en el entorno privado para inicializar los usuarios.");
+
                 var departamentosCol = _database.GetCollection<Departamento>("departamentos");
                 var empleadosCol = _database.GetCollection<Empleado>("empleados");
 
@@ -48,7 +55,7 @@ namespace NominaPro.API.Services
                 {
                     EmpleadoId = empleadoAdmin.Id,
                     Correo = "admin@nominapro.com",
-                    PasswordHash = BCrypt.Net.BCrypt.HashPassword("Admin123!"),
+                    PasswordHash = BCrypt.Net.BCrypt.HashPassword(claveInicial),
                     Rol = "RRHHNomina"
                 });
             }

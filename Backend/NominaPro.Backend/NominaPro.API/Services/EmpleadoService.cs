@@ -1,4 +1,4 @@
-﻿using NominaPro.API.DTOs.Empleados;
+using NominaPro.API.DTOs.Empleados;
 using NominaPro.API.Entities;
 using NominaPro.API.Repositories.Interfaces;
 using NominaPro.API.Services.Interfaces;
@@ -121,7 +121,7 @@ namespace NominaPro.API.Services
             return (updated, null);
         }
 
-        public Task<bool> InactivarAsync(string id) => _empleadoRepo.InactivarAsync(id);
+        public Task<bool> InactivarAsync(string id, MongoDB.Driver.IClientSessionHandle? sesion = null) => _empleadoRepo.InactivarAsync(id, sesion);
 
         private async Task<List<EmpleadoResponseDto>> MapListToDtoAsync(List<Empleado> empleados)
         {

@@ -1,0 +1,256 @@
+<h1 class="h3 mb-4">
+  {{
+    {
+      planillas: 'Planillas',
+      liquidaciones: 'Liquidaciones',
+      boletas: 'Mis boletas de pago',
+      reporte: 'Reporte de planillas',
+    }[vista]
+  }}
+</h1>
+@if (error()) {
+  <div class="alert alert-danger" role="alert">{{ error() }}</div>
+}
+@if (vista === 'planillas') {
+  <form #form="ngForm" class="card card-body mb-4" (ngSubmit)="crear()">
+    <h2 class="h5">Crear planilla</h2>
+    <div class="row g-3 align-items-end">
+      <label class="col-md-4"
+        >Frecuencia<select class="form-select" name="frecuencia" [(ngModel)]="plan.frecuencia">
+          <option>Mensual</option>
+          <option>Quincenal</option>
+        </select></label
+      >
+      <label class="col-md-4"
+        >Inicio del periodo<input
+          type="date"
+          class="form-control"
+          name="desde"
+          required
+          [(ngModel)]="plan.desde"
+      /></label>
+      <div class="col-auto">
+        <button class="btn btn-primary" [disabled]="form.invalid || ocupado()">
+          Crear planilla
+        </button>
+      </div>
+    </div>
+  </form>
+  <div class="list-group mb-4">
+    @for (p of planes(); track p.id) {
+      <button class="list-group-item list-group-item-action" (click)="ver(p.id)">
+        {{ p.desde }} — {{ p.hasta }} · {{ p.frecuencia }}
+        <span class="badge bg-secondary">{{ p.estado }}</span>
+      </button>
+    } @empty {
+      @if (!ocupado()) {
+        <p>Todavía no hay planillas.</p>
+      }
+    }
+  </div>
+}
+@if (vista === 'liquidaciones') {
+  <form #form="ngForm" class="card card-body mb-4" (ngSubmit)="crear()">
+    <h2 class="h5">Registrar terminación laboral</h2>
+    <div class="row g-3">
+      <label class="col-md-6"
+        >Empleado<select required class="form-select" name="empleado" [(ngModel)]="baja.empleadoId">
+          <option value="">Seleccione</option>
+          @for (e of empleados(); track e.id) {
+            <option [value]="e.id">{{ e.nombre }}</option>
+          }
+        </select></label
+      >
+      <label class="col-md-6"
+        >Motivo<select required class="form-select" name="motivo" [(ngModel)]="baja.motivoId">
+          <option value="">Seleccione</option>
+          @for (m of motivos(); track m.id) {
+            <option [value]="m.id">{{ m.nombre }}</option>
+          }
+        </select></label
+      >
+      <label class="col-md-6"
+        >Fecha de salida<input
+          required
+          type="date"
+          class="form-control"
+          name="salida"
+          [(ngModel)]="baja.fechaSalida"
+      /></label>
+      <label class="col-md-6"
+        >Salario pendiente desde<input
+          required
+          type="date"
+          class="form-control"
+          name="pendiente"
+          [(ngModel)]="baja.pendienteDesde"
+        /><small>Si ya se pagó todo, indique el día siguiente a la salida.</small></label
+      >
+      <label class="col-md-6"
+        >Salarios del ciclo de aguinaldo previos al sistema (₡)<input
+          required
+          type="number"
+          min="0"
+          step="0.01"
+          class="form-control"
+          name="bruto"
+          [(ngModel)]="baja.brutoAnteriorAlSistema"
+        /><small>Excluya las boletas emitidas aquí y el salario pendiente.</small></label
+      >
+      <label class="col-md-6"
+        >Promedio diario previo al sistema (₡)<input
+          type="number"
+          min="0.01"
+          step="0.01"
+          class="form-control"
+          name="promedio"
+          [(ngModel)]="baja.promedioDiarioHistorico"
+        /><small>Para días sin boletas. Si el salario fue fijo, se usa el salario mensual dividido entre 30.</small></label
+      >
+      <label class="col-12"
+        ><input type="checkbox" name="preaviso" [(ngModel)]="baja.preavisoTrabajado" /> Preaviso
+        trabajado</label
+      >
+      <div>
+        <button class="btn btn-primary" [disabled]="form.invalid || ocupado()">
+          Crear liquidación
+        </button>
+      </div>
+    </div>
+  </form>
+  <div class="list-group mb-4">
+    @for (l of bajas(); track l.id) {
+      <button class="list-group-item list-group-item-action" (click)="ver(l.id)">
+        {{ l.nombre }} · {{ l.fechaSalida }} <span class="badge bg-secondary">{{ l.estado }}</span>
+      </button>
+    } @empty {
+      @if (!ocupado()) {
+        <p>Todavía no hay liquidaciones.</p>
+      }
+    }
+  </div>
+}
+@if (vista === 'boletas') {
+  <div class="list-group mb-4">
+    @for (b of boletas(); track b.id) {
+      <button class="list-group-item list-group-item-action" (click)="ver(b.id)">
+        {{ b.detalle.desde }} — {{ b.detalle.hasta }} · {{ b.detalle.neto | currency: 'CRC' : '₡' }}
+      </button>
+    } @empty {
+      @if (!ocupado()) {
+        <p>Aún no se han emitido boletas para su usuario.</p>
+      }
+    }
+  </div>
+}
+@if (vista === 'reporte') {
+  <form class="row g-3 mb-4 align-items-end" (ngSubmit)="filtrar()">
+    <label class="col-md-3"
+      >Desde<input class="form-control" type="date" name="desde" [(ngModel)]="filtro.desde"
+    /></label>
+    <label class="col-md-3"
+      >Hasta<input class="form-control" type="date" name="hasta" [(ngModel)]="filtro.hasta"
+    /></label>
+    <label class="col-md-4"
+      >Departamento<select
+        class="form-select"
+        name="departamento"
+        [(ngModel)]="filtro.departamentoId"
+      >
+        <option value="">Todos</option>
+        @for (d of departamentos(); track d.id) {
+          <option [value]="d.id">{{ d.nombre }}</option>
+        }
+      </select></label
+    >
+    <div class="col-auto">
+      <button class="btn btn-primary" [disabled]="ocupado()">Filtrar</button>
+    </div>
+  </form>
+  <div class="table-responsive">
+    <table class="table">
+      <thead>
+        <tr>
+          <th>Periodo</th>
+          <th>Departamento</th>
+          <th>Empleados</th>
+          <th>Ingresos</th>
+          <th>Deducciones</th>
+          <th>Neto</th>
+        </tr>
+      </thead>
+      <tbody>
+        @for (r of informe(); track r.planillaId + r.departamento) {
+          <tr>
+            <td>{{ r.desde }} — {{ r.hasta }}</td>
+            <td>{{ r.departamento }}</td>
+            <td>{{ r.empleados }}</td>
+            <td>{{ r.ingresos | currency: 'CRC' : '₡' }}</td>
+            <td>{{ r.deducciones | currency: 'CRC' : '₡' }}</td>
+            <td>{{ r.neto | currency: 'CRC' : '₡' }}</td>
+          </tr>
+        } @empty {
+          <tr>
+            <td colspan="6">Sin boletas aprobadas para el filtro seleccionado.</td>
+          </tr>
+        }
+      </tbody>
+    </table>
+  </div>
+}
+@if (seleccionado(); as doc) {
+  <section class="card card-body">
+    <h2 class="h5">{{ tituloDetalle() }}</h2>
+    <p>{{ doc.estado }}</p>
+    <div class="d-flex flex-wrap gap-2 mb-3">
+      @if (doc.estado === 'Borrador' || doc.estado === 'Calculada') {
+        <button class="btn btn-outline-primary" [disabled]="ocupado()" (click)="accion('calcular')">
+          Calcular
+        </button>
+      }
+      @if (
+        doc.estado === 'Calculada' ||
+        (vista === 'liquidaciones' && doc.estado === 'Borrador' && rubros().length)
+      ) {
+        <button class="btn btn-primary" [disabled]="ocupado()" (click)="accion('aprobar')">
+          Aprobar
+        </button>
+      }
+      @if (doc.estado === 'Aprobada') {
+        <button class="btn btn-primary" [disabled]="ocupado()" (click)="accion('pagar')">
+          Registrar pago
+        </button>
+      }
+      @if (vista === 'boletas' || (vista === 'liquidaciones' && doc.estado !== 'Borrador')) {
+        <button class="btn btn-outline-primary" [disabled]="ocupado()" (click)="pdf(doc.id)">
+          Descargar PDF
+        </button>
+      }
+    </div>
+    @for (d of detalles(); track d.id) {
+      <details class="border-top py-2">
+        <summary>
+          {{ d.nombre }} · {{ d.departamento }} · Neto {{ d.neto | currency: 'CRC' : '₡' }}
+        </summary>
+        <p class="mt-2">Días de vacaciones pagados: {{ d.diasVacaciones }}</p>
+        @for (r of d.rubros; track r.concepto) {
+          <div>
+            {{ r.concepto }} · {{ (r.deduccion ? -r.monto : r.monto) | currency: 'CRC' : '₡' }}
+          </div>
+        }
+      </details>
+    }
+    @for (r of rubros(); track r.concepto) {
+      <div class="d-flex justify-content-between border-top py-2">
+        <span>{{ r.concepto }}</span
+        ><span>{{ (r.deduccion ? -r.monto : r.monto) | currency: 'CRC' : '₡' }}</span>
+      </div>
+    }
+    @if (rubros().length) {
+      <strong>Total neto {{ totalRubros() | currency: 'CRC' : '₡' }}</strong>
+    }
+  </section>
+}
+@if (ocupado()) {
+  <p class="text-muted mt-2" role="status">Procesando…</p>
+}
