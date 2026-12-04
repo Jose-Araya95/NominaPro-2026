@@ -9,11 +9,16 @@ namespace NominaPro.API.Services
     {
         private readonly IEmpleadoRepository _empleadoRepo;
         private readonly IBaseRepository<Departamento> _deptoRepo;
+        private readonly IUsuarioRepository _usuarioRepo;
 
-        public EmpleadoService(IEmpleadoRepository empleadoRepo, IBaseRepository<Departamento> deptoRepo)
+        public EmpleadoService(
+            IEmpleadoRepository empleadoRepo,
+            IBaseRepository<Departamento> deptoRepo,
+            IUsuarioRepository usuarioRepo)
         {
             _empleadoRepo = empleadoRepo;
             _deptoRepo = deptoRepo;
+            _usuarioRepo = usuarioRepo;
         }
 
         public async Task<List<EmpleadoResponseDto>> GetAllAsync()
@@ -118,10 +123,20 @@ namespace NominaPro.API.Services
             actual.Activo = dto.Activo;
 
             var updated = await _empleadoRepo.UpdateAsync(id, actual);
+            if (updated && !dto.Activo)
+                await _usuarioRepo.SetActivoPorEmpleadoIdAsync(id, false);
+
             return (updated, null);
         }
 
-        public Task<bool> InactivarAsync(string id, MongoDB.Driver.IClientSessionHandle? sesion = null) => _empleadoRepo.InactivarAsync(id, sesion);
+        public async Task<bool> InactivarAsync(string id, MongoDB.Driver.IClientSessionHandle? sesion = null)
+        {
+            var inactivado = await _empleadoRepo.InactivarAsync(id, sesion);
+            if (inactivado)
+                await _usuarioRepo.SetActivoPorEmpleadoIdAsync(id, false, sesion);
+
+            return inactivado;
+        }
 
         private async Task<List<EmpleadoResponseDto>> MapListToDtoAsync(List<Empleado> empleados)
         {

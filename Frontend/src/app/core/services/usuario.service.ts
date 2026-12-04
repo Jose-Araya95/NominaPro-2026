@@ -22,4 +22,9 @@ export class UsuarioService {
   update(id: string, dto: UpdateUsuarioDto): Observable<void> {
     return this.http.put<void>(`${this.api}/${id}`, dto);
   }
+
+  cambiarEstado(id: string, activo: boolean): Observable<Usuario> {
+    return this.http.patch<Usuario>(`${this.api}/${id}/estado`, { activo });
+  }
 }
+

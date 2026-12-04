@@ -6,6 +6,7 @@ namespace NominaPro.API.Services.Interfaces
     {
         Task<List<UsuarioResponseDto>> GetAllAsync();
         Task<(UsuarioResponseDto? Usuario, string? Error)> CreateAsync(CreateUsuarioDto dto);
-        Task<(bool Success, string? Error)> UpdateAsync(string id, UpdateUsuarioDto dto);
+        Task<(bool Success, string? Error)> UpdateAsync(string id, UpdateUsuarioDto dto, string usuarioActualId);
+        Task<(bool Success, string? Error)> CambiarEstadoAsync(string id, bool activo, string usuarioActualId);
     }
 }

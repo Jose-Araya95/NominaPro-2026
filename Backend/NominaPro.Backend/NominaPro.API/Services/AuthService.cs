@@ -31,18 +31,17 @@ namespace NominaPro.API.Services
         public async Task<LoginResponseDto?> LoginAsync(LoginRequestDto request)
         {
             var usuario = await _usuarioRepository.GetByCorreoAsync(request.Correo);
-            if (usuario == null || !BCrypt.Net.BCrypt.Verify(request.Password, usuario.PasswordHash))
+            if (usuario == null || !usuario.Activo || !BCrypt.Net.BCrypt.Verify(request.Password, usuario.PasswordHash))
                 return null;
 
-            Empleado? empleado = null;
-            if (!string.IsNullOrEmpty(usuario.EmpleadoId))
-            {
-                empleado = await _empleados.Find(e => e.Id == usuario.EmpleadoId).FirstOrDefaultAsync();
-                if (empleado != null && !empleado.Activo)
-                    return null; // No permitir login si el empleado fue inactivado
-            }
+            if (string.IsNullOrWhiteSpace(usuario.EmpleadoId))
+                return null;
 
-            var nombreMostrar = empleado?.Nombre ?? "Administrador Sistema";
+            var empleado = await _empleados.Find(e => e.Id == usuario.EmpleadoId).FirstOrDefaultAsync();
+            if (empleado == null || !empleado.Activo)
+                return null;
+
+            var nombreMostrar = empleado.Nombre;
             var expiracion = DateTime.UtcNow.AddMinutes(_jwtSettings.ExpirationMinutes);
 
             var claims = new List<Claim>
@@ -51,7 +50,7 @@ namespace NominaPro.API.Services
                 new Claim(JwtRegisteredClaimNames.Email, usuario.Correo),
                 new Claim(ClaimTypes.NameIdentifier, usuario.Id!),
                 new Claim(ClaimTypes.Role, usuario.Rol),
-                new Claim("empleadoId", usuario.EmpleadoId ?? string.Empty),
+                new Claim("empleadoId", usuario.EmpleadoId),
                 new Claim("nombre", nombreMostrar)
             };
 
