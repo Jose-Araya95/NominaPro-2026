@@ -106,6 +106,14 @@ export const routes: Routes = [
         data: { roles: ['RRHHNomina'] },
         component: CatalogosComponent
       },
+      { path: 'nomina/planillas', canActivate: [roleGuard], data: { roles: ['RRHHNomina'], vista: 'planillas' },
+        loadComponent: () => import('./features/nomina/nomina.component').then(m => m.NominaComponent) },
+      { path: 'nomina/liquidaciones', canActivate: [roleGuard], data: { roles: ['RRHHNomina'], vista: 'liquidaciones' },
+        loadComponent: () => import('./features/nomina/nomina.component').then(m => m.NominaComponent) },
+      { path: 'nomina/boletas', data: { vista: 'boletas' },
+        loadComponent: () => import('./features/nomina/nomina.component').then(m => m.NominaComponent) },
+      { path: 'nomina/reporte', canActivate: [roleGuard], data: { roles: ['RRHHNomina'], vista: 'reporte' },
+        loadComponent: () => import('./features/nomina/nomina.component').then(m => m.NominaComponent) },
       { path: '', redirectTo: 'dashboard', pathMatch: 'full' }
     ]
   },

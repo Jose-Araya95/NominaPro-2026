@@ -1,4 +1,4 @@
-﻿using NominaPro.API.DTOs.Empleados;
+using NominaPro.API.DTOs.Empleados;
 
 namespace NominaPro.API.Services.Interfaces
 {
@@ -10,6 +10,6 @@ namespace NominaPro.API.Services.Interfaces
         Task<EmpleadoResponseDto?> GetByIdAsync(string id);
         Task<(EmpleadoResponseDto? Empleado, string? Error)> CreateAsync(CreateEmpleadoDto dto);
         Task<(bool Success, string? Error)> UpdateAsync(string id, UpdateEmpleadoDto dto);
-        Task<bool> InactivarAsync(string id);
+        Task<bool> InactivarAsync(string id, MongoDB.Driver.IClientSessionHandle? sesion = null);
     }
 }
